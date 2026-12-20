@@ -1,0 +1,106 @@
+Memory use of one refresh and of profiles:sync, measured 2026-12-19
+
+PHP 8.4.29 in the app image, with memory_limit 128M.
+The database is a separate sqlite file, and the queue and the locks use Redis database 13.
+No request left the machine. Http::fake answers each refresh with challenge/tests/Fixtures/upstream/live-profile.json,
+the stored live response from live-fetch.txt (4164 bytes).
+
+Each number comes from a fresh PHP process.
+"Peak real" is memory_get_peak_usage(true), the memory that PHP took from the system.
+"Peak used" is memory_get_peak_usage(), the memory that PHP handed out.
+
+One refresh (profiles:sync --username=... --now)
+
+  boot only                          peak real 20.0 MB   peak used 19.6 MB
+  one refresh                        peak real 36.5 MB   peak used 36.0 MB
+  10 refreshes in one process        peak real 38.5 MB   peak used 36.1 MB
+  500 refreshes in one process       peak real 40.5 MB   peak used 38.3 MB
+
+  Output of the single refresh:
+  Refresh done
+  Likes 617378
+
+The first refresh adds about 16 MB over a plain boot. Most of it is code that PHP loads once,
+such as the HTTP client, the models, the cache and the queue classes.
+Peak use grows by 2.3 MB over 500 refreshes. Part of that growth is Http::fake, which keeps every request it answers.
+
+profiles:sync over due profiles (chunk 100), against a plain Profile::query()->get() over the same rows
+
+  due profiles   profiles:sync                           Profile::query()->get()
+  1000           Queued 1000    peak real 34.0 MB        peak real 34.0 MB
+  5000           Queued 5000    peak real 36.0 MB        peak real 78.0 MB
+  20000          Queued 20000   peak real 38.0 MB        Allowed memory size of 134217728 bytes exhausted
+
+profiles:sync reads the due profiles by keyset on (next_refresh_at, id), 100 rows at a time, and queues one job per row.
+Its peak grows by 4 MB from 1000 to 20000 profiles. A plain get() over the same rows needs 78 MB at 5000
+profiles and passes the 128 MB limit at 20000. On 11,000,000 profiles the same command stayed under 128 MB (sync-scale.txt).
+
+Probe
+
+The probe below was run in the app container with these overrides, and each size started from a fresh database:
+
+  -e DB_CONNECTION=sqlite -e DB_DATABASE=/tmp/memory.sqlite -e REDIS_DB=13 -e REDIS_CACHE_DB=13
+  -e CACHE_STORE=redis -e CACHE_PREFIX=probe_ -e QUEUE_CONNECTION=redis -e LOG_CHANNEL=null
+
+  php artisan migrate --force
+  php memory-probe.php none              boot only
+  php memory-probe.php refresh 0         profiles:sync --username=madison420ivy --now
+  php memory-probe.php refresh <N>       profiles:sync --username=user1..userN --now, one process
+  php memory-probe.php seed <N>          N due profiles with the 4164-byte payload, then one of:
+  php memory-probe.php sync              profiles:sync --chunk=100
+  php memory-probe.php fullread          Profile::query()->get()
+
+<?php
+
+declare(strict_types=1);
+
+use FansApi\Common\Models\Profile;
+use FansApi\Common\Services\Account\AccountService;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+
+require '/var/dev/fansapi-challenge/challenge/vendor/autoload.php';
+$app = require '/var/dev/fansapi-challenge/challenge/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+$mode = $argv[1];
+$count = (int) ($argv[2] ?? 0);
+$fixture = file_get_contents('/var/dev/fansapi-challenge/challenge/tests/Fixtures/upstream/live-profile.json');
+
+if ($mode === 'refresh') {
+    Http::fake(['*' => Http::response($fixture)]);
+
+    for ($i = 1; $i <= max(1, $count); $i++) {
+        Artisan::call('profiles:sync', ['--username' => $count === 0 ? 'madison420ivy' : "user{$i}", '--now' => true]);
+    }
+
+    echo Artisan::output();
+}
+
+if ($mode === 'seed') {
+    $accountId = $app->make(AccountService::class)->createWithRandomBrowserId('memory probe')->getId();
+
+    foreach (array_chunk(range(1, $count), 500) as $chunk) {
+        DB::table('profiles')->insert(array_map(fn (int $i) => [
+            'account_id' => $accountId,
+            'username' => "user{$i}",
+            'likes' => 120000,
+            'payload' => $fixture,
+            'next_refresh_at' => now()->subMinute(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], $chunk));
+    }
+}
+
+if ($mode === 'sync') {
+    Artisan::call('profiles:sync', ['--chunk' => 100]);
+    echo Artisan::output();
+}
+
+if ($mode === 'fullread') {
+    echo Profile::query()->get()->count()." read\n";
+}
+
+printf("peak real %.1f MB   peak used %.1f MB\n", memory_get_peak_usage(true) / 1048576, memory_get_peak_usage() / 1048576);

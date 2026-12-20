@@ -1,0 +1,26 @@
+profiles:sync against 11,000,000 profiles, measured 2026-12-19
+
+Setup
+  A separate database fansapi_scale holds 11,000,000 profiles without payload.
+  One profile in ten has 150,000 likes, and its next_refresh_at is spread over the next 24 hours.
+  The others have 5,000 likes, and their next_refresh_at is spread over the next 72 hours.
+  About 2,600 profiles fall due every minute.
+  The queue connection is null, so no job runs. The unique locks are taken in Redis, as in production.
+
+Before: next_refresh_at IS NULL OR next_refresh_at <= now, lazyById(100), index on next_refresh_at
+  due rows   run      plan
+  15,815     17.6 s   range on next_refresh_at, then a filesort by id for each chunk
+  186,307    61 s     primary key walk over all 11,000,000 rows, due rows spread over every id
+
+Change
+  next_refresh_at is NOT NULL DEFAULT CURRENT_TIMESTAMP, with an index on (next_refresh_at, id).
+  The query is next_refresh_at <= now, ordered by next_refresh_at and id, read with cursorPaginate(100).
+  ALTER TABLE ... ALGORITHM=INPLACE, LOCK=NONE took 62 s on 11,000,000 rows.
+
+After
+  due rows   run
+  41,538     8.6 s
+  227,844    41.3 s
+  One chunk of 100 reads 100 index entries in 4 to 12 ms, at the start or 150,000 rows in.
+  The rest of the time is the unique lock and the queue push for each job, about 0.18 ms a row.
+  The peak memory stayed under the 128 MB limit in every run.

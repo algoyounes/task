@@ -1,0 +1,147 @@
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.29
+Configuration: challenge/phpunit.xml
+
+................................................................. 65 / 98 ( 66%)
+.................................                                 98 / 98 (100%)
+
+Time: 00:02.013, Memory: 66.50 MB
+
+Account Cache (Tests\Integration\Account\AccountCache)
+ ✔ A second lookup is read from the cache
+
+Account Hydration (Tests\Integration\Account\AccountHydration)
+ ✔ An account found by id carries its profiles
+
+Account Summary (Tests\Integration\Profile\AccountSummary)
+ ✔ An account summary counts the stored likes
+
+Account Validation (Tests\Integration\Account\AccountValidation)
+ ✔ An account with a bad browser id is not created
+
+Fake Upstream (Tests\Integration\Incident\FakeUpstream)
+ ✔ It serves the script in order and repeats the last step
+ ✔ Each client gets its own script
+
+Hydration Cache (Tests\Integration\HydrationCache)
+ ✔ The profiles of an account are read from the cache
+ ✔ A new profile clears the cached profiles of its account
+ ✔ The attempts of a profile are read from the cache
+ ✔ A new attempt clears the cached attempts of its profile
+
+Profile Cache (Tests\Integration\Profile\ProfileCache)
+ ✔ A second lookup is read from the cache
+
+Profile Hydration (Tests\Integration\Profile\ProfileHydration)
+ ✔ A profile found by username carries its account
+ ✔ A cached profile carries its account
+ ✔ A profile found by username carries its attempts
+ ✔ Searched profiles carry their account
+
+Profile Refresh (Tests\Integration\ProfileRefresh\ProfileRefresh)
+ ✔ Old format is accepted
+ ✔ New format is accepted
+ ✔ Real onlyfans profile is accepted
+ ✔ Explicit zero likes is valid
+ ✔ A failure keeps the last valid profile with data set "rate limit without retry-after"
+ ✔ A failure keeps the last valid profile with data set "server error with an empty body"
+ ✔ A failure keeps the last valid profile with data set "timeout"
+ ✔ A failure keeps the last valid profile with data set "missing likes"
+ ✔ A failure keeps the last valid profile with data set "negative likes"
+ ✔ A failure keeps the last valid profile with data set "non-numeric likes"
+ ✔ A failure keeps the last valid profile with data set "rejected signature"
+ ✔ A failure keeps the last valid profile with data set "unknown profile"
+ ✔ The logs carry no signing secrets with data set "rate limit without retry-after"
+ ✔ The logs carry no signing secrets with data set "server error with an empty body"
+ ✔ The logs carry no signing secrets with data set "timeout"
+ ✔ The logs carry no signing secrets with data set "missing likes"
+ ✔ The logs carry no signing secrets with data set "negative likes"
+ ✔ The logs carry no signing secrets with data set "non-numeric likes"
+ ✔ The logs carry no signing secrets with data set "rejected signature"
+ ✔ The logs carry no signing secrets with data set "unknown profile"
+ ✔ An unknown new username leaves no profile row
+ ✔ A failed attempt insert rolls back the profile update
+ ✔ Concurrent jobs do not create duplicate profiles
+ ✔ A profile inserted between the lookup and the insert is reused
+ ✔ An older revision arriving last does not overwrite newer data
+ ✔ Each attempt is recorded with a sample of an invalid body
+ ✔ The next refresh depends on the likes with data set "more than 100000 likes"
+ ✔ The next refresh depends on the likes with data set "exactly 100000 likes"
+ ✔ The next refresh depends on the likes with data set "zero likes"
+ ✔ A failure moves the next refresh by its class with data set "rate limit waits 15 minutes"
+ ✔ A failure moves the next refresh by its class with data set "server error waits 15 minutes"
+ ✔ A failure moves the next refresh by its class with data set "invalid body waits the normal 24 hours"
+ ✔ A failure moves the next refresh by its class with data set "unknown profile waits the normal 24 hours"
+ ✔ A permanent failure without stored likes waits 72 hours
+
+Profile Response (Tests\Unit\Modules\OnlyFans\Response\ProfileResponse)
+ ✔ A real profile parses with its fields
+ ✔ Both likes formats parse without fields with data set "old format"
+ ✔ Both likes formats parse without fields with data set "new format"
+ ✔ A wrong typed field is dropped and the likes are kept with data set "numeric name"
+ ✔ A wrong typed field is dropped and the likes are kept with data set "array avatar"
+ ✔ A wrong typed field is dropped and the likes are kept with data set "string posts count"
+ ✔ A wrong typed field is dropped and the likes are kept with data set "negative photos count"
+ ✔ A wrong typed field is dropped and the likes are kept with data set "string verified flag"
+ ✔ A wrong typed field is dropped and the likes are kept with data set "unparsable join date"
+ ✔ A wrong typed field is dropped and the likes are kept with data set "join date with milliseconds"
+
+Profile Search (Tests\Integration\Profile\ProfileSearch)
+ ✔ A profile is found by part of its username
+ ✔ A search returns at most twenty profiles
+
+Profile Validation (Tests\Integration\Profile\ProfileValidation)
+ ✔ A profile with a bad username is not created with data set "parent path"
+ ✔ A profile with a bad username is not created with data set "path traversal"
+ ✔ A profile with a bad username is not created with data set "slash"
+ ✔ A profile with a bad username is not created with data set "space"
+ ✔ A profile with a bad username is not created with data set "leading dot"
+ ✔ A profile with a bad username is not created with data set "too long"
+ ✔ A profile without an account is not created
+
+Refresh Attempt Cleanup (Tests\Integration\RefreshAttempt\RefreshAttemptCleanup)
+ ✔ The attempts another account sent for its profiles are deleted with the account
+
+Refresh Attempt Hydration (Tests\Integration\RefreshAttempt\RefreshAttemptHydration)
+ ✔ The attempts of a profile carry their profile and account
+ ✔ An attempt sent by another account carries that account
+
+Refresh Attempt Retention (Tests\Integration\ProfileRefresh\RefreshAttemptRetention)
+ ✔ Attempts older than thirty days are pruned
+
+Refresh Profile Job (Tests\Integration\ProfileRefresh\RefreshProfileJob)
+ ✔ A valid response completes the job
+ ✔ A replay after the write is stale
+ ✔ A rate limit releases the job with a delay
+ ✔ A server error is thrown for the queue backoff
+ ✔ A server error fails the job after three attempts
+ ✔ A permanent failure fails the job without a retry with data set "invalid body"
+ ✔ A permanent failure fails the job without a retry with data set "rejected signature"
+ ✔ A permanent failure fails the job without a retry with data set "unknown profile"
+ ✔ An open breaker releases the job without a request
+ ✔ A full account funnel releases the job without a request
+ ✔ An unexpected error releases the job
+
+Request Signer (Tests\Unit\Modules\OnlyFans\Signing\RequestSigner)
+ ✔ It matches a signature recorded from the web app
+
+Show Profile (Tests\Integration\Profile\ShowProfile)
+ ✔ A refresh replaces the cached profile
+ ✔ A profile shows its fields
+ ✔ A bad username is rejected
+ ✔ An unknown profile returns not found
+
+Sync Profiles Command (Tests\Integration\ProfileRefresh\SyncProfilesCommand)
+ ✔ Due profiles are queued once and pending ones are skipped
+ ✔ The limit option caps the jobs queued in one run
+ ✔ The profile due the longest is queued first
+ ✔ The account option narrows the run to one account
+ ✔ A new username is queued for a new account with a random browser id
+ ✔ A given username is queued before it is due
+ ✔ A bad username is rejected before any account or request
+ ✔ The now option refreshes in process with the given account and prints the result
+ ✔ A failed refresh now prints the failure and exits with an error
+ ✔ A refresh now keeps the unique lock of a queued refresh
+
+OK (98 tests, 298 assertions)

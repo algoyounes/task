@@ -1,0 +1,47 @@
+Load runs, 2026-12-19, local Docker stack on one machine (4 CPUs and 4 GB for the Docker VM)
+
+Command:
+
+php artisan workload:load --accounts=A --profiles=P --workers=W --delay=D
+
+The command creates A accounts with P profiles each and pushes one RefreshProfileJob for each profile on the workload_load queue. Then W queue:work processes are started with --stop-when-empty. The fake upstream answers each request after D ms with the new format. Run time is counted from the start of the workers to the exit of the last one, worker boot included. MySQL counters come from SHOW GLOBAL STATUS and Redis counters from INFO stats.
+
+Run 1, 50 accounts, 5000 jobs, 16 workers, delay 0, fake upstream on php artisan serve with 8 workers:
+
+| Measure                                                          | Value              |
+| Push time (s) / jobs pushed a second                             | 3.4 / 1490         |
+| Run time (s)                                                     | 49.1               |
+| Jobs a second                                                    | 101.8              |
+| Jobs a second for each worker                                    | 6.4                |
+| Mean job time (ms)                                               | 157                |
+| Attempt time p50 / p99 / max (ms)                                | 53 / 390 / 3912    |
+| Attempts by outcome                                              | {"succeeded":5000} |
+| Upstream requests                                                | 5000               |
+| Jobs left in the queue                                           | 0                  |
+| MySQL writes per job (push / run)                                | 0.00 / 2.00        |
+| MySQL reads per job (run)                                        | 2                  |
+| Redis commands per job (push / run)                              | 9.01 / 54.28       |
+| Redis commands by the fake upstream and the poll (run, estimate) | 15098              |
+
+The Redis counts include the fake upstream (about 3 commands for each request), the poll of the command and the idle Horizon workers. The top Redis commands in a 1000-job run were eval 11066, del 10011, get 8033, hmset 5025, zadd 4025 and set 4001.
+
+The next runs used a second fake upstream with 64 workers (PHP_CLI_SERVER_WORKERS=64 php artisan serve --port=8001), so the fake upstream is not the limit.
+
+| Delay (ms) | Accounts | Jobs | Workers | Jobs a second | Mean job time (ms) | Attempt p50 / p99 (ms) | Succeeded |
+| 0          | 50       | 3000 | 8       | 153           | 52                 | 23 / 79                | 3000      |
+| 0          | 50       | 3000 | 32      | 73.2          | 437                | 137 / 1841             | 3000      |
+| 434        | 100      | 2000 | 16      | 28.6          | 559                | 457 / 995              | 2000      |
+| 434        | 100      | 3000 | 32      | 55.9          | 572                | 451 / 1156             | 3000      |
+| 434        | 100      | 3000 | 64      | -             | -                  | -                      | -         |
+
+434 ms is the duration of the live fetch. With no upstream delay, 8 workers use the 4 CPUs, and 32 workers are slower than 8. With the live delay, the throughput grows with the workers at about 1.8 jobs a second for each worker, and each job takes about 125 ms more than its upstream request.
+
+The 64-worker run stopped when the MySQL container was killed for lack of memory (exit code 137, OOMKilled true). During a 16-worker run, each queue worker held 65 MB of RSS and each fake upstream process 19 MB.
+
+At 579 jobs a second and 0.56 s a job, about 324 workers are busy, which is about 21 GB of worker memory at 65 MB each. The database gets 2 writes and 2 reads for each job in these runs, about 1,160 writes a second. Redis gets about 50 commands for each job, about 29,000 commands a second.
+
+These runs were made while the cache was never read (cache.serializable_classes was false). After the fix, a run with 50 accounts, 1000 jobs, 8 workers and no delay made 1.05 MySQL reads for each job, 2 writes for each job, 54.43 Redis commands for each job and 94.2 jobs a second. The account of each job is then read from the cache.
+
+After the managers started to hydrate the profiles of an account and the attempts of a profile, the same run made 4.05 MySQL reads for each job, 2 writes for each job and 94.8 jobs a second.
+
+With the profiles of an account and the attempts of a profile cached, the same run made 3.05 MySQL reads for each job, 2 writes for each job, 61.45 Redis commands for each job and 90.4 jobs a second. Each job writes its profile and an attempt row, and these writes clear the cached profiles of the account, the cached profile and its cached attempts. The next job on the account reads them again from MySQL.

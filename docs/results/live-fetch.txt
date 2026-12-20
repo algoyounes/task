@@ -1,0 +1,68 @@
+Live fetch of madison420ivy from https://onlyfans.com, run 2026-12-19T17:49:34Z
+
+Command (run in the app image, with a sqlite database and Redis database 12):
+
+ONLYFANS_BASE_URL=https://onlyfans.com php artisan profiles:fetch madison420ivy --sync
+
+The command was later merged into profiles:sync. The same run today is profiles:sync --username=madison420ivy --now.
+
+Output (exit code 0):
+
+Outcome succeeded, HTTP 200
+Likes 617378
+Next refresh 2026-12-19T17:49:35+00:00
+
+Stored profile row:
+
+id|username|likes|revision|last_attempt_at|last_refreshed_at|last_failure_outcome|next_refresh_at
+1|madison420ivy|617378|1797626975426|2026-12-19 17:49:35|2026-12-19 17:49:35||2026-12-19 17:49:35
+
+Stored refresh attempt:
+
+id|outcome|http_status|revision|duration_ms|attempt|job_id
+1|succeeded|200|1797626975426|434|1|
+
+Account 1 was created with a random 40-hex browser id. The response has no `likes` and no `revision`. Likes were read from `favoritedCount`, and the request time in milliseconds was stored as the revision. Likes are above 100000, so the next refresh is due 24 hours later.
+
+The stored payload is kept in `challenge/tests/Fixtures/upstream/live-profile.json`. The same 87 keys are present in `real-profile.json`. Only `favoritedCount` and `reactedCount` differ (617374 in the old fixture, 617378 now).
+
+Second live fetch, run 2026-12-19T17:20:18Z with the same signing values
+
+The signing values were read from the web app build 202612181411-3969ebaa88 on 2026-12-19. The run used a new sqlite database and Redis database 12.
+
+Command:
+
+ONLYFANS_BASE_URL=https://onlyfans.com php artisan profiles:sync --username=madison420ivy --now
+
+Output (exit code 0):
+
+Refresh done
+Likes 617384
+Next refresh 2026-12-20 16:20:21
+
+Stored refresh attempt:
+
+outcome|http_status|revision|duration_ms|error
+succeeded|200|1797697220326|702|
+
+The values were accepted about 26 hours after the build and 19.5 hours after the first fetch. It is not known whether OnlyFans shipped a new build between the two runs.
+
+Third and fourth live fetches of madison420ivy from https://onlyfans.com, run 2026-12-19 in the dev MySQL database with the same signing values
+
+Command:
+
+php artisan profiles:sync --username=madison420ivy --now
+
+Output of the first of the two runs (exit code 0):
+
+Refresh done
+Likes 617384
+Next refresh 2026-12-20 17:47:58
+
+Stored refresh attempts:
+
+created_at|account_id|outcome|http_status|revision|duration_ms
+2026-12-19 17:47:58|791|succeeded|200|1797702478252|446
+2026-12-19 17:48:14|792|succeeded|200|1797702494614|272
+
+The values were accepted about 27.5 hours after the build they came from.

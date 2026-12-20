@@ -1,0 +1,140 @@
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.29
+Configuration: challenge/phpunit.xml
+
+.FF.FFEFFFFFFF                                                    14 / 14 (100%)
+
+Time: 00:00.479, Memory: 50.50 MB
+
+There was 1 error:
+
+1) Tests\Feature\ProfileRefreshTest::test_a_failure_keeps_the_last_valid_profile@timeout with data (Closure Object (), FansApi\Common\Enums\RefreshOutcome Enum (TemporaryError, 'temporary_error'))
+Illuminate\Http\Client\ConnectionException: cURL error 28: Operation timed out
+
+challenge/tests/Feature/ProfileRefreshTest.php:93
+challenge/vendor/laravel/framework/src/Illuminate/Http/Client/Factory.php:416
+challenge/vendor/laravel/framework/src/Illuminate/Http/Client/Factory.php:357
+challenge/vendor/laravel/framework/src/Illuminate/Collections/HigherOrderCollectionProxy.php:62
+challenge/vendor/laravel/framework/src/Illuminate/Collections/HigherOrderCollectionProxy.php:62
+challenge/vendor/laravel/framework/src/Illuminate/Collections/Arr.php:880
+challenge/vendor/laravel/framework/src/Illuminate/Collections/Collection.php:857
+challenge/vendor/laravel/framework/src/Illuminate/Collections/HigherOrderCollectionProxy.php:59
+challenge/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1771
+challenge/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1742
+challenge/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1728
+challenge/vendor/guzzlehttp/guzzle/src/PrepareBodyMiddleware.php:49
+challenge/vendor/guzzlehttp/guzzle/src/Middleware.php:65
+challenge/vendor/guzzlehttp/guzzle/src/AuthMiddleware.php:100
+challenge/vendor/guzzlehttp/guzzle/src/RedirectMiddleware.php:88
+challenge/vendor/guzzlehttp/guzzle/src/Middleware.php:98
+challenge/vendor/guzzlehttp/guzzle/src/HandlerStack.php:89
+challenge/vendor/guzzlehttp/guzzle/src/Client.php:1565
+challenge/vendor/guzzlehttp/guzzle/src/Client.php:589
+challenge/vendor/guzzlehttp/guzzle/src/Client.php:690
+challenge/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1376
+challenge/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1063
+challenge/vendor/laravel/framework/src/Illuminate/Support/helpers.php:326
+challenge/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:1057
+challenge/vendor/laravel/framework/src/Illuminate/Http/Client/PendingRequest.php:854
+common/src/Modules/OnlyFans/OnlyFansClient.php:27
+common/src/Services/Business/LegacyProfileRefresher.php:24
+challenge/tests/Feature/ProfileRefreshTest.php:142
+challenge/tests/Feature/ProfileRefreshTest.php:83
+
+--
+
+There were 11 failures:
+
+1) Tests\Feature\ProfileRefreshTest::test_new_format_is_accepted
+Failed asserting that 0 is identical to 121000.
+
+challenge/tests/Feature/ProfileRefreshTest.php:58
+
+2) Tests\Feature\ProfileRefreshTest::test_real_onlyfans_profile_is_accepted
+Failed asserting that 0 is identical to 617374.
+
+challenge/tests/Feature/ProfileRefreshTest.php:66
+
+3) Tests\Feature\ProfileRefreshTest::test_a_failure_keeps_the_last_valid_profile@rate limit without retry-after with data (Closure Object (), FansApi\Common\Enums\RefreshOutcome Enum (RateLimited, 'rate_limited'))
+Failed asserting that two variables reference the same object.
+--- Expected
++++ Actual
+@@ @@
+-FansApi\Common\Enums\RefreshOutcome Enum #537 (RateLimited, 'rate_limited')
++FansApi\Common\Enums\RefreshOutcome Enum #535 (Succeeded, 'succeeded')
+
+challenge/tests/Feature/ProfileRefreshTest.php:83
+
+4) Tests\Feature\ProfileRefreshTest::test_a_failure_keeps_the_last_valid_profile@server error with an empty body with data (Closure Object (), FansApi\Common\Enums\RefreshOutcome Enum (TemporaryError, 'temporary_error'))
+Failed asserting that two variables reference the same object.
+--- Expected
++++ Actual
+@@ @@
+-FansApi\Common\Enums\RefreshOutcome Enum #565 (TemporaryError, 'temporary_error')
++FansApi\Common\Enums\RefreshOutcome Enum #535 (Succeeded, 'succeeded')
+
+challenge/tests/Feature/ProfileRefreshTest.php:83
+
+5) Tests\Feature\ProfileRefreshTest::test_a_failure_keeps_the_last_valid_profile@missing likes with data (Closure Object (), FansApi\Common\Enums\RefreshOutcome Enum (InvalidResponse, 'invalid_response'))
+Failed asserting that two variables reference the same object.
+--- Expected
++++ Actual
+@@ @@
+-FansApi\Common\Enums\RefreshOutcome Enum #441 (InvalidResponse, 'invalid_response')
++FansApi\Common\Enums\RefreshOutcome Enum #535 (Succeeded, 'succeeded')
+
+challenge/tests/Feature/ProfileRefreshTest.php:83
+
+6) Tests\Feature\ProfileRefreshTest::test_a_failure_keeps_the_last_valid_profile@negative likes with data (Closure Object (), FansApi\Common\Enums\RefreshOutcome Enum (InvalidResponse, 'invalid_response'))
+Failed asserting that two variables reference the same object.
+--- Expected
++++ Actual
+@@ @@
+-FansApi\Common\Enums\RefreshOutcome Enum #441 (InvalidResponse, 'invalid_response')
++FansApi\Common\Enums\RefreshOutcome Enum #535 (Succeeded, 'succeeded')
+
+challenge/tests/Feature/ProfileRefreshTest.php:83
+
+7) Tests\Feature\ProfileRefreshTest::test_a_failure_keeps_the_last_valid_profile@non-numeric likes with data (Closure Object (), FansApi\Common\Enums\RefreshOutcome Enum (InvalidResponse, 'invalid_response'))
+Failed asserting that two variables reference the same object.
+--- Expected
++++ Actual
+@@ @@
+-FansApi\Common\Enums\RefreshOutcome Enum #441 (InvalidResponse, 'invalid_response')
++FansApi\Common\Enums\RefreshOutcome Enum #535 (Succeeded, 'succeeded')
+
+challenge/tests/Feature/ProfileRefreshTest.php:83
+
+8) Tests\Feature\ProfileRefreshTest::test_a_failure_keeps_the_last_valid_profile@rejected signature with data (Closure Object (), FansApi\Common\Enums\RefreshOutcome Enum (SignatureRejected, 'signature_rejected'))
+Failed asserting that two variables reference the same object.
+--- Expected
++++ Actual
+@@ @@
+-FansApi\Common\Enums\RefreshOutcome Enum #442 (SignatureRejected, 'signature_rejected')
++FansApi\Common\Enums\RefreshOutcome Enum #535 (Succeeded, 'succeeded')
+
+challenge/tests/Feature/ProfileRefreshTest.php:83
+
+9) Tests\Feature\ProfileRefreshTest::test_a_failure_keeps_the_last_valid_profile@unknown profile with data (Closure Object (), FansApi\Common\Enums\RefreshOutcome Enum (PermanentError, 'permanent_error'))
+Failed asserting that two variables reference the same object.
+--- Expected
++++ Actual
+@@ @@
+-FansApi\Common\Enums\RefreshOutcome Enum #443 (PermanentError, 'permanent_error')
++FansApi\Common\Enums\RefreshOutcome Enum #535 (Succeeded, 'succeeded')
+
+challenge/tests/Feature/ProfileRefreshTest.php:83
+
+10) Tests\Feature\ProfileRefreshTest::test_concurrent_jobs_do_not_create_duplicate_profiles
+Failed asserting that 2 is identical to 1.
+
+challenge/tests/Feature/ProfileRefreshTest.php:117
+
+11) Tests\Feature\ProfileRefreshTest::test_an_older_revision_arriving_last_does_not_overwrite_newer_data
+Failed asserting that 0 is identical to 121000.
+
+challenge/tests/Feature/ProfileRefreshTest.php:137
+
+ERRORS!
+Tests: 14, Assertions: 17, Errors: 1, Failures: 11.

@@ -1,0 +1,41 @@
+Worker crash, run 2026-12-19 on the local Docker stack (MySQL 8.4, Redis 7)
+
+Command:
+
+php artisan workload:crash
+
+The command creates one account and one profile at likes 120000 and dispatches one RefreshProfileJob on the workload_crash queue. The fake upstream answers the first request after 8000 ms and the next one after 50 ms. A queue:work process is started with the Horizon supervisor options (--timeout=60 --tries=1). It is killed with SIGKILL when the upstream request arrives, then a new worker is started.
+
+Output (exit code 0):
+
+Worker killed with SIGKILL while the upstream request was in flight.
++-------------------------------------------------+--------+
+| After the kill                                  | Value  |
++-------------------------------------------------+--------+
+| Jobs in the queue (ready, delayed and reserved) | 1      |
+| Jobs reserved                                   | 1      |
+| Overlap lock held                               | yes    |
+| Account funnel keys                             | 1      |
+| Likes                                           | 120000 |
+| Attempt rows                                    | 0      |
++-------------------------------------------------+--------+
+A new worker was started.
++----------------------------------------------------+----------------------+
+| After the new worker                               | Value                |
++----------------------------------------------------+----------------------+
+| Seconds from the kill to the end of the second run | 89.9                 |
+| Jobs in the queue (ready, delayed and reserved)    | 0                    |
+| Jobs reserved                                      | 0                    |
+| Overlap lock held                                  | no                   |
+| Account funnel keys                                | 0                    |
+| Likes                                              | 121000               |
+| Attempt rows                                       | 1                    |
+| Revision                                           | 12                   |
+| Attempts                                           | attempt 2 succeeded  |
+| Upstream requests                                  | {"200:new-format":2} |
++----------------------------------------------------+----------------------+
+The job ran again once, as attempt 2, and the profile was written once.
+
+The killed worker left the Redis reservation, the WithoutOverlapping lock (60 s) and the account funnel slot (60 s). The new worker got the job when the reservation expired after retry_after (90 s), when both locks had expired. The killed request got revision 11 from the upstream and was never stored. The second request got revision 12.
+
+The same command with --timeout=30 exits with code 1 and "timed out", because the reservation holds the job for 90 s.
