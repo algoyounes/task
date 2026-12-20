@@ -1,0 +1,60 @@
+name: fansapi
+
+x-app: &app
+  build:
+    context: .
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: fansapi-php
+  volumes:
+    - ..:/var/dev/fansapi-challenge
+  depends_on:
+    - mysql
+    - redis
+
+services:
+  app:
+    <<: *app
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    environment:
+      PHP_CLI_SERVER_WORKERS: 8
+    ports:
+      - "8000:8000"
+
+  horizon:
+    <<: *app
+    restart: unless-stopped
+    command: php artisan horizon
+
+  horizon-fake:
+    <<: *app
+    restart: unless-stopped
+    command: php artisan horizon --environment=fake
+    environment:
+      ONLYFANS_BASE_URL: http://app:8000
+
+  scheduler:
+    <<: *app
+    restart: unless-stopped
+    command: php artisan schedule:work
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: fansapi
+      MYSQL_USER: fansapi
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: secret
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+
+volumes:
+  mysql:
