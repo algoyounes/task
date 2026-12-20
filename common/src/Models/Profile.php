@@ -8,9 +8,12 @@ use Carbon\CarbonImmutable;
 use FansApi\Common\Enums\RefreshOutcome;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Laravel\Scout\Searchable;
 
 class Profile extends Model
 {
+    use Searchable;
+
     public const TABLE = 'profiles';
     public const ID_COLUMN = 'id';
     public const ACCOUNT_ID_COLUMN = 'account_id';
@@ -137,5 +140,13 @@ class Profile extends Model
     public function getNextRefreshAt(): ?CarbonImmutable
     {
         return $this->getAttribute(self::NEXT_REFRESH_AT_COLUMN);
+    }
+
+    /**
+     * @return array<string, ?string>
+     */
+    public function toSearchableArray(): array
+    {
+        return $this->only([self::USERNAME_COLUMN]);
     }
 }

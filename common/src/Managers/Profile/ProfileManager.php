@@ -62,6 +62,14 @@ class ProfileManager
     }
 
     /**
+     * @return Collection<int, Profile>
+     */
+    public function getByUsernameSearch(string $query): Collection
+    {
+        return $this->profileRepository->getByUsernameSearch($query)->map(fn (Profile $profile) => $this->hydrate($profile));
+    }
+
+    /**
      * @return LazyCollection<int, Profile>
      */
     public function getDueProfiles(CarbonImmutable $now, ?int $accountId, int $chunk): LazyCollection

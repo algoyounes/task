@@ -14,6 +14,8 @@ use Illuminate\Support\LazyCollection;
 
 class ProfileRepository
 {
+    private const SEARCH_LIMIT = 20;
+
     public function findById(int $id): ?Profile
     {
         return Profile::query()->find($id);
@@ -27,6 +29,14 @@ class ProfileRepository
     public function countByUsername(string $username): int
     {
         return Profile::query()->where(Profile::USERNAME_COLUMN, $username)->count();
+    }
+
+    /**
+     * @return Collection<int, Profile>
+     */
+    public function getByUsernameSearch(string $query): Collection
+    {
+        return Profile::search($query)->take(self::SEARCH_LIMIT)->get();
     }
 
     /**

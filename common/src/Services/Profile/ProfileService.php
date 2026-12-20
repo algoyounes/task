@@ -33,6 +33,14 @@ class ProfileService
     }
 
     /**
+     * @return Collection<int, Profile>
+     */
+    public function getByUsernameSearch(string $query): Collection
+    {
+        return $this->profileManager->getByUsernameSearch($query);
+    }
+
+    /**
      * @return LazyCollection<int, Profile>
      */
     public function getDueProfiles(CarbonImmutable $now, ?int $accountId, int $chunk): LazyCollection
