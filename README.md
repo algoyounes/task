@@ -5,24 +5,30 @@ A small Laravel app fetches profiles with Horizon workers.
 ## Setup
 
 > [!NOTE]
-> You need Docker with Compose. Run every command from the repo root.
+> You need Docker with Compose. The app runs on PHP 8.4 in the container. Run every command from the repo root.
 
-```sh
-make setup
-```
+1. Start the containers, install the packages, create `.env` and run the migrations.
 
-With `make setup`, the PHP 8.4 image is built from `ops/Dockerfile` and the `app`, `horizon`, `horizon-fake`, `scheduler`, `mysql` and `redis` services of `ops/compose.yaml` are started. Then the Composer packages are installed, `challenge/.env` is copied from `challenge/.env.example` when it is missing, the app key is generated and the migrations are run.
+   ```sh
+   make setup
+   ```
+2. Open a shell in the `app` container to run the `php artisan` commands.
 
-- The app listens on `http://localhost:8000`.
-- MySQL is published on host port 3307 and Redis on host port 6380.
-- `profiles:sync` is run every minute by the `scheduler` service.
+   ```sh
+   make shell
+   ```
+
+### Services
+
+- App: `http://localhost:8000`
+- MySQL: host port 3307. Redis: host port 6380.
+- Scheduler: `profiles:sync` every minute
 - Worker output: `make horizon`
-- Requests go to onlyfans.com (`ONLYFANS_BASE_URL`). The workload commands send their requests to a fake upstream in the same app (`ONLYFANS_FAKE_BASE_URL`).
-- The `horizon` service works the `profile_refresh` queue against onlyfans.com. The `horizon-fake` service works the `workload_run` queue against the fake upstream. The `workload:crash` and `workload:load` commands start their own workers against the fake upstream.
+- `horizon`: the `profile_refresh` queue against the upstream
+- `horizon-fake`: the `workload_run` queue against a fake upstream in the same app
+- `workload:crash` and `workload:load`: their own workers against the fake upstream
 
 ## Usage
-
-Run the `make` targets from the repo root. Run the `php artisan` commands in the `app` container with the `docker compose -f ops/compose.yaml run --rm app` prefix or in a shell from `make shell`.
 
 ### Run the tests
 
@@ -87,10 +93,10 @@ With no `--username`, a job is queued for every due profile. With `--username`, 
 - `--chunk=100`: profiles read from the database at a time
 - `--limit=`: most jobs to queue in one run
 
-To fetch one live profile from onlyfans.com and print the result, run this command.
+To fetch one live profile from onlyfans.com and print the result, open a shell with `make shell` and run this command.
 
 ```sh
-docker compose -f ops/compose.yaml run --rm app php artisan profiles:sync --username=madison420ivy --now
+php artisan profiles:sync --username=madison420ivy --now
 ```
 
 Without `--now`, the job is queued for the `horizon` service. Follow it in `storage/logs/laravel.log` by the username.
@@ -102,11 +108,11 @@ You get the stored profile and its raw payload from `GET /profiles/{username}`.
 ## Layout
 
 - The Laravel app, its config, the profile endpoint, the schedule and the tests are in `challenge/`.
-- The fake upstream and its script store are in `challenge/tests/FakeServices/OnlyFans`.
+- The fake upstream and its script store are in `challenge/tests/FakeServices`.
 - The response fixtures are in `challenge/tests/Fixtures/upstream`.
 - The models, migrations, commands, job, services, managers with their cache managers and repositories are in the `FansApi\Common` package in `common/`.
 - Each manager hydrates the related entities after the cache read. A profile carries its `Account` and its refresh attempts, an account carries its profiles, and an attempt carries its profile and account.
-- The client, request signer, response parser and one exception for each failure class are in `common/src/Modules/OnlyFans`.
+- The client, request signer, response parser and one exception for each failure class are in `common/src/Modules`.
 - The Dockerfile and the Compose file are in `ops/`.
 - The raw output of the test runs, the workloads, the live fetch and the measurements is in `docs/results/`.
 
